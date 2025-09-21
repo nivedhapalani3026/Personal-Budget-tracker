@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Budget Tracker - Class Model</title>
+  <style>
+    body {
+      font-family: Verdana, sans-serif;
+      background: #eef2f7;
+      padding: 20px;
+    }
+    h1 { color: #222; }
+    .card {
+      background: #fff;
+      padding: 15px;
+      margin: 15px 0;
+      border-radius: 8px;
+      box-shadow: 0 3px 6px rgba(0,0,0,0.1);
+    }
+    input, select, button {
+      padding: 8px;
+      margin: 5px;
+    }
+    .income { color: green; }
+    .expense { color: red; }
+  </style>
+</head>
+<body>
+  <h1>📊 Personal Budget Tracker (Class Model)</h1>
+
+  <div class="card">
+    <input type="number" id="amount" placeholder="Amount">
+    <select id="type">
+      <option value="income">Income</option>
+      <option value="expense">Expense</option>
+    </select>
+    <select id="category">
+      <option value="Salary">Salary</option>
+      <option value="Food">Food</option>
+      <option value="Transport">Transport</option>
+      <option value="Shopping">Shopping</option>
+      <option value="Bills">Bills</option>
+    </select>
+    <input type="text" id="desc" placeholder="Description">
+    <button onclick="tracker.handleAdd()">Add</button>
+  </div>
+
+  <div class="card" id="summary"></div>
+  <div class="card" id="transactions"></div>
+
+  <script>
+    // ===== OOP Model =====
+    class BudgetTracker {
+      constructor(currencySymbol) {
+        this.currency = currencySymbol;
+        this.currentBalance = 0;  // let-style
+        this.transactions = [];   // array
+        this.selectedTransaction = null; // null usage
+        this.legacyNote = "Legacy var scope demo"; // var usage
+      }
+
+      addTransaction(amount, type, category, description = "") {
+        if (amount > 0 && category) {
+          const transaction = {
+            id: this.transactions.length + 1,
+            amount: Number(amount), // Number
+            type: type === "income", // Boolean
+            category: String(category), // String
+            description: description || "No description",
+            date: new Date().toLocaleString()
+          };
+
+          this.transactions.push(transaction);
+          this.currentBalance += transaction.type ? transaction.amount : -transaction.amount;
+          this.render();
+        } else {
+          alert("Invalid transaction input!");
+        }
+      }
+
+      getTotalIncome() {
+        return this.transactions
+          .filter(t => t.type)
+          .reduce((sum, t) => sum + t.amount, 0);
+      }
+
+      getTotalExpenses() {
+        return this.transactions
+          .filter(t => !t.type)
+          .reduce((sum, t) => sum + t.amount, 0);
+      }
+
+      showSummary() {
+        const income = this.getTotalIncome();
+        const expenses = this.getTotalExpenses();
+        let html = `
+          <h2>Summary</h2>
+          <p>Income: <span class="income">${this.currency}${income}</span></p>
+          <p>Expenses: <span class="expense">${this.currency}${expenses}</span></p>
+          <p><b>Net Balance: ${this.currency}${this.currentBalance}</b></p>
+        `;
+        if (expenses > income) {
+          html += `<p style="color:red;">⚠️ Overspending detected!</p>`;
+        }
+        return html;
+      }
+
+      renderTransactions() {
+        if (this.transactions.length === 0) return "<p>No transactions yet.</p>";
+        return `
+          <h2>Transactions</h2>
+          <ul>
+            ${this.transactions.map(t => `
+              <li class="${t.type ? "income" : "expense"}">
+                ${t.date} - ${t.category}: ${this.currency}${t.amount} (${t.description})
+              </li>
+            `).join("")}
+          </ul>
+        `;
+      }
+
+      render() {
+        document.getElementById("summary").innerHTML = this.showSummary();
+        document.getElementById("transactions").innerHTML = this.renderTransactions();
+      }
+
+      handleAdd() {
+        const amount = document.getElementById("amount").value;
+        const type = document.getElementById("type").value;
+        const category = document.getElementById("category").value;
+        const desc = document.getElementById("desc").value;
+
+        this.addTransaction(amount, type, category, desc);
+
+        // clear fields
+        document.getElementById("amount").value = "";
+        document.getElementById("desc").value = "";
+      }
+    }
+
+    // ===== Initialize Tracker =====
+    const tracker = new BudgetTracker("₹");
+    tracker.render();
+
+    // Demo null, undefined, var
+    console.log("Selected Transaction:", tracker.selectedTransaction); // null
+    let notSet; // undefined
+    console.log("Uninitialized variable:", notSet); // undefined
+    var legacyDemo = tracker.legacyNote;
+    console.log(legacyDemo);
+  </script>
+</body>
+</html>
